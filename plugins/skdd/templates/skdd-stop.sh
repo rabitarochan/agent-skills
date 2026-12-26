@@ -20,4 +20,7 @@ Threshold for this project: {{SKDD_THRESHOLD}}
 Before proposing a NEW skill, check whether an existing one already covers it — prefer an update.
 Skip for simple Q&A, greetings, or confirmation-only exchanges.
 MSG
+if [ -f "${CLAUDE_PROJECT_DIR:-.}/.claude/skills/skdd-identity/SKILL.md" ]; then
+  echo "If the user corrected or rejected a judgment and it is not recorded yet, add it as a case (skdd-identity)." >&2
+fi
 exit 2

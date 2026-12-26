@@ -70,6 +70,8 @@ Run inside the target project. It asks for:
 - whether to install the **Stop hook** (recommended; reminds the agent to run
   the harvest evaluation at every response completion)
 - a **harvest threshold** (default `medium`; see below)
+- whether to install the **two harnesses** (recommended; see below), and the
+  project's axis if you already know it
 
 It then writes:
 
@@ -78,6 +80,8 @@ It then writes:
 | `.claude/skills/skdd-harvest/SKILL.md` + `references/` | harvest engine | yes (overwritten) |
 | `.claude/skills/skdd-harvest/.gitignore` | ignores backlog.md | yes (overwritten) |
 | `.claude/skills/skdd-harvest/backlog.md` | Proto-Skill backlog (local state) | **no — never touched** |
+| `.claude/skills/skdd-guard/` and `skdd-identity/`: `SKILL.md`, `references/` | harness skills (opt-in) | yes (overwritten) |
+| `skdd-guard/guards.md`, `exams.md`; `skdd-identity/yardstick.md`, `cases.md` | the project's own harness content | **no — never touched** |
 | `.claude/hooks/skdd-stop.sh` + `.claude/settings.json` Stop entry | harvest reminder hook (opt-in) | yes (script re-copied) |
 | `AGENTS.md` managed section (between `<!-- skdd:begin/end -->`) | protocol for all agents | yes (re-rendered) |
 | `CLAUDE.md` `@AGENTS.md` import line | Claude Code bridge | repaired if missing |
@@ -86,14 +90,15 @@ Commit everything except `backlog.md` (already gitignored).
 
 ### `/skdd:config` — change per-project settings
 
-Changes the **harvest threshold**, the **skill prefix**, or whether the **Stop
-hook** is installed, then re-renders the managed artifacts so every copy of the
+Changes the **harvest threshold**, the **skill prefix**, whether the **Stop
+hook** is installed, or whether the **harnesses** are installed, then re-renders the managed artifacts so every copy of the
 rules agrees. It never changes the deployed version — that is `/skdd:update`'s
 job — and never touches `backlog.md` or harvested skills.
 
 ```
 /skdd:config                 # interactive
 /skdd:config threshold=high  # one-shot
+/skdd:config harness=true    # add the harnesses to an existing project
 ```
 
 ### `/skdd:update` — upgrade deployed assets
@@ -106,12 +111,37 @@ AGENTS.md markers.
 Per-project parameters persist in the config line inside the markers:
 
 ```
-<!-- skdd:config prefix=pj- hooks=true threshold=medium version=0.3.0 -->
+<!-- skdd:config prefix=pj- hooks=true threshold=medium harness=true version=0.4.0 -->
 ```
 
 A project installed before `threshold` existed has no `threshold=` key;
 `/skdd:update` fills it in as `medium`, which reproduces the old behaviour
-exactly.
+exactly. Likewise, a project from before 0.4.0 has no `harness=` key;
+`/skdd:update` fills it in as `false` and installs nothing new.
+
+### Harnesses: guard and identity
+
+Two skills hold what steers the agent, split by one question: **when a better
+model ships, does this lose value or gain it?**
+
+| | `skdd-guard` (守り) | `skdd-identity` (らしさ) |
+|---|---|---|
+| Holds | instructions that make up for model weaknesses | the project's yardstick and the cases behind it |
+| When a better model ships | loses value; test it and delete it | gains value; it is what the exam is graded against |
+| Project files | `guards.md`, `exams.md` | `yardstick.md`, `cases.md` |
+| Grows from | an observed, repeated failure | the user's corrections and preferences |
+
+- A guard is retired by exam: remove it on a throwaway branch, give a fresh
+  session only the task, and grade the result with the yardstick. Two passes in a
+  row and the guard goes.
+- A correction from the user becomes a case. Two cases with the same reason become
+  a proposed yardstick row, applied only with the user's approval.
+- The seeds start empty. A guard needs a real failure and a yardstick needs a real
+  verdict, so the plugin ships neither.
+
+Skills load only when their description matches, unlike `.claude/rules/`, which
+load every session. The AGENTS.md section therefore tells every agent when to read
+`guards.md` and `yardstick.md`.
 
 ### Harvesting
 
@@ -155,6 +185,8 @@ comment, and the `skdd-stop.sh` header comment.
 
 - Local edits to the deployed `skdd-harvest` files are overwritten by
   `/skdd:update` and `/skdd:config` — engine improvements belong in this repository.
+- Whether an agent reads the harness files depends on it following AGENTS.md;
+  anything that must not be broken belongs in CI or permissions.
 - Changing the prefix does not rename existing skills.
 - The threshold changes what gets harvested from now on; it does not prune or
   re-evaluate skills already harvested at a lower level.
@@ -166,7 +198,7 @@ comment, and the `skdd-stop.sh` header comment.
 
 - `.claude-plugin/plugin.json` — plugin manifest (the version is the source of truth)
 - `skills/` — the installer skills (`setup`, `config`, `update`)
-- `templates/` — payload deployed into projects (engine skill, backlog seed,
+- `templates/` — payload deployed into projects (engine skill, harness skills, backlog seed,
   hook script, AGENTS.md section)
 - `SkDD-plugin-handoff.md` — design document (in Japanese); §2 is the design
   constitution (Why-bearing How, SKILL.md/harvest.md pair, atomic updates)

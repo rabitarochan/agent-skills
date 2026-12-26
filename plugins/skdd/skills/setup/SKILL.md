@@ -2,7 +2,8 @@
 name: setup
 description: >
   Install SkDD into the current project. Deploys the skdd-harvest engine skill,
-  backlog seed, optional Stop hook, the managed AGENTS.md section, and the
+  backlog seed, optional skdd-guard and skdd-identity harness skills, optional
+  Stop hook, the managed AGENTS.md section, and the
   CLAUDE.md import. Explicit invocation only (/skdd:setup).
 disable-model-invocation: true
 ---
@@ -46,6 +47,12 @@ Ask the user (one question round):
    - `high` — keep the skill set small and sharp; prefers updating an existing
      skill over adding one
    - `max` — only knowledge that changes how future work is judged
+4. **Install the two harnesses?** (recommended: yes). `skdd-guard` holds
+   instructions that make up for model weaknesses and are retired by exam;
+   `skdd-identity` holds the project's own yardstick and the cases behind it.
+5. **The axis** (only if 4 is yes; optional): what matters most in this project,
+   and what the user is willing to give up for it. Keep the user's own words. If
+   they have no answer yet, use `undecided`. Never fill it in by guessing.
 
 ## Step 3 — Read the plugin version and derive the threshold values
 
@@ -78,6 +85,7 @@ Substitution = replace EVERY occurrence of these tokens while copying:
 - `{{SKDD_PREFIX}}` → the prefix from Step 2
 - `{{SKDD_HOOKS}}` → `true` or `false` per Step 2
 - `{{SKDD_THRESHOLD}}` → the level from Step 2
+- `{{SKDD_HARNESS}}` → `true` or `false` per Step 2
 - `{{SKDD_SCORE_MIN}}`, `{{SKDD_PROTO_BAND}}`, `{{SKDD_PROMOTE_SESSIONS}}` → the
   values derived in Step 3
 
@@ -93,6 +101,35 @@ levels' blocks, and do not rewrite their numbers.
 If `.claude/skills/skdd-harvest/backlog.md` does NOT exist, copy
 `${CLAUDE_PLUGIN_ROOT}/templates/backlog.md` there (verbatim).
 If it exists, DO NOT touch it — it is per-developer state.
+
+## Step 5b — Harness skills (only if opted in at Step 2)
+
+Copy from `${CLAUDE_PLUGIN_ROOT}/templates/` into `.claude/skills/`:
+
+| Source and target | Kind | Substitution |
+|---|---|---|
+| `skdd-guard/SKILL.md` | managed | as Step 4 |
+| `skdd-guard/references/exam-protocol.md` | managed | no (verbatim) |
+| `skdd-guard/guards.md` | project-owned | no (verbatim) |
+| `skdd-guard/exams.md` | project-owned | no (verbatim) |
+| `skdd-identity/SKILL.md` | managed | as Step 4 |
+| `skdd-identity/yardstick.md` | project-owned | `{{SKDD_AXIS_FIRST}}`, `{{SKDD_AXIS_GIVE_UP}}` → the axis from Step 2 |
+| `skdd-identity/cases.md` | project-owned | no (verbatim) |
+
+**Project-owned files are seeds.** If the target already exists, DO NOT touch it:
+it holds the project's own judgment, which cannot be regenerated. Managed files
+are overwritten.
+
+Do not invent guards, yardstick rows or cases to fill the seeds. They start empty
+on purpose: a guard needs an observed failure, and a yardstick needs the user's
+verdict.
+
+If the project already states such rules elsewhere (for example under
+`.claude/rules/`), offer to move them into these files. Do it only if the user
+agrees, and tell them which originals are now duplicates; two copies drift apart,
+and a leftover copy makes every removal exam meaningless.
+
+Include all these files in the `{{SKDD_` grep verification.
 
 ## Step 6 — Stop hook (only if opted in at Step 2)
 
@@ -134,7 +171,9 @@ If it exists, DO NOT touch it — it is per-developer state.
 ## Step 7 — AGENTS.md managed section
 
 1. Render `${CLAUDE_PLUGIN_ROOT}/templates/agents-section.md` with the same
-   substitutions as Step 4.
+   substitutions as Step 4. Replace the `{{SKDD_HARNESS_SECTION}}` line with the
+   content of `${CLAUDE_PLUGIN_ROOT}/templates/agents-harness.md` if the harnesses
+   were chosen; otherwise remove that line and the blank line after it.
 2. If `AGENTS.md` does not exist: create it containing exactly the rendered block.
 3. If it exists: append the rendered block at the end of the file, separated by
    one blank line. Never modify existing content.
@@ -157,6 +196,9 @@ Tell the user:
   else under `.claude/` plus `AGENTS.md`/`CLAUDE.md` should be committed
 - If the hook was installed: it takes effect after the session restarts
   (hooks are snapshotted at startup); it can be reviewed with `/hooks`
+- If the harnesses were installed: `guards.md`, `exams.md`, `yardstick.md` and
+  `cases.md` belong to the project, should be committed, and are never overwritten.
+  If the axis is `undecided`, say so
 - The chosen harvest threshold, and that `/skdd:config` changes it later
 - Suggest trying a first harvest at the end of the next substantial task
 
@@ -164,5 +206,6 @@ Tell the user:
 
 - The `<!-- skdd:begin -->` marker is the source of truth for "already set up".
   If the marker is absent but `.claude/skills/skdd-harvest/` exists (a partial
-  or broken install), proceed as a normal setup — Step 5's existence check
-  protects the backlog, and everything else is safely re-copied.
+  or broken install), proceed as a normal setup — the existence
+  checks in Steps 5 and 5b protect the backlog and the project-owned harness files,
+  and everything else is safely re-copied.

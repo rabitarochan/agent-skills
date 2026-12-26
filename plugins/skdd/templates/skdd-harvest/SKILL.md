@@ -182,6 +182,11 @@ set rots.
 
 **Route the knowledge first:**
 
+- **Harness content** (only if the `skdd-guard` and `skdd-identity` skills are
+  installed) → not a new skill. An instruction that only makes up for a model
+  weakness goes to `skdd-guard`; a verdict on what is good or bad here goes to
+  `skdd-identity`. Why: the first is meant to be retired and the second is a
+  standard to grade against, and both get lost inside a procedure.
 - **Project-specific** (depends on this repository's conventions, systems, or
   domain) → project skill named `{{SKDD_PREFIX}}<domain>-<action>` under `.claude/skills/`
 - **Generic** (would hold in any project) → suggest a global skill under
