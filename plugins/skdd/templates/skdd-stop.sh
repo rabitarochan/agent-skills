@@ -20,4 +20,9 @@ Threshold for this project: {{SKDD_THRESHOLD}}
 Before proposing a NEW skill, check whether an existing one already covers it — prefer an update.
 Skip for simple Q&A, greetings, or confirmation-only exchanges.
 MSG
+if [ -f "${CLAUDE_PROJECT_DIR:-.}/.claude/skills/skdd-identity/SKILL.md" ]; then
+  cat >&2 <<'MSG'
+Sort before scoring: makes up for a model weakness -> skdd-guard | a verdict on what is good or bad here -> skdd-identity | project procedure or fact -> score it as above. The first two skip the score.
+MSG
+fi
 exit 2

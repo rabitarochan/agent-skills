@@ -2,8 +2,9 @@
 name: config
 description: >
   Change SkDD's per-project settings — the harvest threshold
-  (low/medium/high/max), the skill prefix, and whether the Stop hook is
-  installed — then re-render the managed assets so every artifact agrees.
+  (low/medium/high/max), the skill prefix, whether the Stop hook is installed,
+  and whether the companion skills are installed — then re-render the
+  managed assets so every artifact agrees.
   Explicit invocation only (/skdd:config).
 disable-model-invocation: true
 ---
@@ -26,8 +27,13 @@ it never pulls in a newer engine than the one already installed.
 NEVER, under any circumstances:
 
 - touch `.claude/skills/skdd-harvest/backlog.md`
-- touch any skill directory other than `.claude/skills/skdd-harvest/`
-  (in particular, never touch harvested `<prefix>*` skills or their harvest.md)
+- touch the project-owned companion files: `guards.md` and `exams.md` in
+  `.claude/skills/skdd-guard/`, `yardstick.md` and `cases.md` in
+  `.claude/skills/skdd-identity/` (creating a missing one from its seed
+  when the companion skills are switched on is the only exception)
+- touch any skill directory other than `skdd-harvest/`, `skdd-guard/` and
+  `skdd-identity/` under `.claude/skills/` (in particular, never touch harvested
+  `<prefix>*` skills or their harvest.md)
 - write outside the `<!-- skdd:begin -->` / `<!-- skdd:end -->` markers in AGENTS.md
 - delete user files
 - rename harvested skills when the prefix changes (see Step 5)
@@ -40,12 +46,13 @@ NEVER, under any circumstances:
 1. Read `AGENTS.md`. If it does not exist or contains no `<!-- skdd:begin -->`
    line, SkDD is not set up here — tell the user to run `/skdd:setup` and STOP.
 2. Parse the config line (first line inside the markers):
-   `<!-- skdd:config prefix=<prefix> hooks=<true|false> threshold=<level> version=<semver> -->`
+   `<!-- skdd:config prefix=<prefix> hooks=<true|false> threshold=<level> harness=<true|false> version=<semver> -->`
    — space-separated `key=value` pairs.
 3. If `threshold=` is absent (a project set up before the key existed), treat the
    current value as `medium` — that is the level whose behaviour matches a
    pre-threshold install.
-4. If the config line is missing or unparseable, ask the user for all three
+4. If `harness=` is absent, treat the current value as `false`.
+5. If the config line is missing or unparseable, ask the user for all four
    settings and continue (self-healing re-render).
 
 ## Step 2 — Decide the new settings
@@ -76,6 +83,12 @@ Otherwise, show the current settings and ask which to change. Offer:
 
 3. **Stop hook** — `true` or `false`.
 
+4. **Companion skills** — `true` or `false`: the `skdd-guard` and `skdd-identity` skills.
+   Before switching them on, compare `version` in
+   `${CLAUDE_PLUGIN_ROOT}/.claude-plugin/plugin.json` with the deployed version. If
+   they differ, tell the user to run `/skdd:update` first and STOP: the companion
+   skills would otherwise come from a different version than the rest.
+
 Validate every value before writing anything. An invalid threshold level is a
 re-ask, never a silent fallback — silently ignoring it would leave the user
 believing a setting took effect when it did not.
@@ -99,7 +112,7 @@ from memory. From the block matching the NEW level, take:
 Use the NEW setting values together with the **deployed version from Step 1**
 (unchanged). Substitution tokens: `{{SKDD_PREFIX}}`, `{{SKDD_HOOKS}}`,
 `{{SKDD_THRESHOLD}}`, `{{SKDD_SCORE_MIN}}`, `{{SKDD_PROTO_BAND}}`,
-`{{SKDD_PROMOTE_SESSIONS}}`, `{{SKDD_VERSION}}`.
+`{{SKDD_PROMOTE_SESSIONS}}`, `{{SKDD_HARNESS}}`, `{{SKDD_VERSION}}`.
 
 1. **Engine skill** — copy `${CLAUDE_PLUGIN_ROOT}/templates/skdd-harvest/SKILL.md`
    to `.claude/skills/skdd-harvest/SKILL.md` with substitution, overwriting.
@@ -120,8 +133,10 @@ Use the NEW setting values together with the **deployed version from Step 1**
    `${CLAUDE_PLUGIN_ROOT}/templates/agents-section.md` with the same
    substitutions and replace the region from the `<!-- skdd:begin -->` line
    through the `<!-- skdd:end -->` line, inclusive. Every byte outside the
-   markers must remain untouched. The rendered config line carries the new
-   settings and the unchanged version.
+   markers must remain untouched. Replace the `{{SKDD_HARNESS_SECTION}}` line with
+   the content of `${CLAUDE_PLUGIN_ROOT}/templates/agents-harness.md` if `harness`
+   is `true`; otherwise remove that line and the blank line after it. The rendered config line carries
+   the new settings and the unchanged version.
 
 **Verification (mandatory):** grep every written file for `{{SKDD_` — any hit is
 an error. Fix it before reporting success.
@@ -164,6 +179,16 @@ Compare the old and new `hooks` value.
 
 - **unchanged**: do nothing here.
 
+## Step 5b — Companion skills install / uninstall
+
+- **now `true`** (newly switched on, or unchanged): do as `/skdd:setup` Step 5b does: overwrite the managed files, and create a project-owned file from its seed only if it is missing. When
+  creating `yardstick.md`, ask for the axis as setup Step 2 describes.
+- **`true` → `false`**: delete only the managed files: `skdd-guard/SKILL.md`,
+  `skdd-guard/references/exam-protocol.md` and `skdd-identity/SKILL.md`. That
+  switches the skills off. Leave the project-owned files, which cannot be
+  regenerated and are picked up again if the companion skills are switched back on.
+- **unchanged `false`**: do nothing here.
+
 ## Step 6 — Report
 
 Tell the user:
@@ -174,6 +199,7 @@ Tell the user:
 - If the threshold changed: the new bars in concrete terms — propose at
   `<SKDD_SCORE_MIN>`/5, Proto-Skill at `<SKDD_PROTO_BAND>`/5, promote after
   `<SKDD_PROMOTE_SESSIONS>` sessions
+- If the companion skills were switched off: which project-owned files remain on disk
 - Explicit confirmation that `backlog.md` and harvested `<prefix>*` skills were
   not touched, and that the deployed version is unchanged
 - If the prefix changed: existing harvested skills keep their old names —

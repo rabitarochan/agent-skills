@@ -74,13 +74,14 @@ Claude Code が進化しても、プラグインを更新することなく、�
 
 #### `/skdd:setup` — プロジェクトへの導入
 
-対象プロジェクト内で実行します。次の 3 点を質問されます:
+対象プロジェクト内で実行します。次の項目を質問されます:
 
 - **スキル接頭辞**(デフォルト `pj-`。`^[a-z][a-z0-9]*-$` に一致すること。
   既存プロジェクトの `mss-` などをそのまま使えます)
 - **Stop hook を導入するか**(推奨。応答完了のたびに収穫評価をエージェントに
   促します)
 - **収穫閾値**(デフォルト `medium`。後述)
+- **一時的な指示と物差しを、スキルと分けて残すか**(推奨。後述)。決まっていれば、プロジェクトの軸も
 
 配置されるファイル:
 
@@ -89,6 +90,8 @@ Claude Code が進化しても、プラグインを更新することなく、�
 | `.claude/skills/skdd-harvest/SKILL.md` + `references/` | 収穫エンジン | される(上書き) |
 | `.claude/skills/skdd-harvest/.gitignore` | backlog.md を ignore | される(上書き) |
 | `.claude/skills/skdd-harvest/backlog.md` | Proto-Skill バックログ(ローカル状態) | **されない — 不可侵** |
+| `.claude/skills/skdd-guard/`・`skdd-identity/` の `SKILL.md` と `references/` | 振り分け先のスキル(opt-in) | される(上書き) |
+| `skdd-guard/` の `guards.md`・`exams.md`、`skdd-identity/` の `yardstick.md`・`cases.md` | その中身。プロジェクトの持ち物 | **されない — 不可侵** |
 | `.claude/hooks/skdd-stop.sh` + `.claude/settings.json` の Stop エントリ | 収穫リマインダー hook(opt-in) | される(スクリプト再コピー) |
 | `AGENTS.md` の管理セクション(`<!-- skdd:begin/end -->` 間) | 全エージェント向けプロトコル | される(再レンダリング) |
 | `CLAUDE.md` の `@AGENTS.md` インポート行 | Claude Code 向けブリッジ | 欠落時に修復 |
@@ -97,13 +100,14 @@ Claude Code が進化しても、プラグインを更新することなく、�
 
 #### `/skdd:config` — プロジェクト設定の変更
 
-**収穫閾値**・**スキル接頭辞**・**Stop hook の有無**を変更し、管理対象の資産を
+**収穫閾値**・**スキル接頭辞**・**Stop hook の有無**・**振り分け先のスキルの有無**を変更し、管理対象の資産を
 再レンダリングして全コピーの記述を揃えます。デプロイ済みバージョンは変更しません
 (それは `/skdd:update` の役割です)。`backlog.md` と収穫済みスキルには触れません。
 
 ```
 /skdd:config                 # 対話的に変更
 /skdd:config threshold=high  # ワンショット
+/skdd:config harness=true    # 導入済みのプロジェクトに振り分け先のスキルを足す
 ```
 
 #### `/skdd:update` — 配置済み資産の更新
@@ -116,11 +120,37 @@ Claude Code が進化しても、プラグインを更新することなく、�
 プロジェクトごとのパラメータはマーカー内の config 行に永続化されます:
 
 ```
-<!-- skdd:config prefix=pj- hooks=true threshold=medium version=0.3.0 -->
+<!-- skdd:config prefix=pj- hooks=true threshold=medium harness=true version=0.4.0 -->
 ```
 
 `threshold` 導入前に setup したプロジェクトにはこのキーがありません。
-`/skdd:update` が `medium`(= 従来の挙動と等価)で補完します。
+`/skdd:update` が `medium`(= 従来の挙動と等価)で補完します。同じく 0.4.0 より前のプロジェクトには `harness` がありません。
+`/skdd:update` は `false` で補完し、新しいものは何も入れません。
+
+#### 振り分け: 一時的な指示・物差し・スキル
+
+残す価値のあるものが、すべてスキルになるわけではありません。収穫エンジンは採点の
+前に、**新しいモデルが出たら値打ちがどうなるか**で知識を振り分けます。変わらない
+ものは、下の 5 基準を通ってスキルになります。残りの 2 種類は採点せず、次の
+スキルに入れます。
+
+| | `skdd-guard`(値打ちが下がる) | `skdd-identity`(値打ちが上がる) |
+|---|---|---|
+| 中身 | モデルの弱さを補う指示 | プロジェクトの物差しと、その元になった実例 |
+| 新しいモデルが出たら | 試験をして、通れば消す | 試験の採点基準として使う |
+| プロジェクトのファイル | `guards.md`、`exams.md` | `yardstick.md`、`cases.md` |
+| 何から育つか | 実際に繰り返した失敗 | 人からの修正と好み |
+
+- 一時的な指示は試験で消します。使い捨てのブランチで指示を外し、新しいセッションに
+  課題だけを渡し、できたものを物差しで採点します。2 回続けて合格したら消します。
+- 良し悪しの判断で直されたら、実例として残します。同じ理由の実例が 2 件たまったら物差しへの
+  追加を提案し、人が承認したときだけ反映します。
+- 最初は空です。指示には実際の失敗が、物差しには人の判断が必要なので、
+  プラグインには中身を同梱していません。
+
+`.claude/rules/` は毎回読まれますが、スキルは説明文に合うときだけ読まれます。
+そのため、`guards.md` と `yardstick.md` をいつ読むかを AGENTS.md の管理セクションに
+書いています。
 
 #### 収穫(harvest)の流れ
 
@@ -164,6 +194,8 @@ Claude Code が進化しても、プラグインを更新することなく、�
 
 - 配置済み skdd-harvest への手元編集は `/skdd:update` と `/skdd:config` で
   上書きされます — エンジンの改善はこのリポジトリ側で行ってください。
+- 振り分け先のファイルが読まれるかは、エージェントが AGENTS.md に従うかによります。
+  破られては困ることは、CI や権限で守ってください。
 - 接頭辞を変更しても既存スキルはリネームされません。
 - 閾値は「これから何を収穫するか」を変えるだけで、既に低い閾値で収穫済みの
   スキルを整理したり再評価したりはしません。
@@ -175,7 +207,7 @@ Claude Code が進化しても、プラグインを更新することなく、�
 
 - `plugins/skdd/.claude-plugin/plugin.json` — プラグインマニフェスト(version が真実源)
 - `plugins/skdd/skills/` — インストーラースキル(`setup`、`config`、`update`)
-- `plugins/skdd/templates/` — プロジェクトへ配置されるペイロード(エンジンスキル、
+- `plugins/skdd/templates/` — プロジェクトへ配置されるペイロード(エンジンスキル、振り分け先のスキル、
   backlog シード、hook スクリプト、AGENTS.md セクション)
 - `plugins/skdd/SkDD-plugin-handoff.md` — 設計資料。§2 が設計の憲法(Why を伴った
   How が資産、SKILL.md/harvest.md ペア、原子的更新)

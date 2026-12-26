@@ -2,7 +2,8 @@
 name: update
 description: >
   Update SkDD assets already deployed in the current project (skdd-harvest
-  engine skill, Stop hook, managed AGENTS.md section) to the installed plugin
+  engine skill, companion skills, Stop hook, managed AGENTS.md section) to the
+  installed plugin
   version. Never touches the backlog or harvested skills. Explicit invocation
   only (/skdd:update).
 disable-model-invocation: true
@@ -22,8 +23,12 @@ skdd plugin's installation directory.
 NEVER, under any circumstances:
 
 - touch `.claude/skills/skdd-harvest/backlog.md`
-- touch any skill directory other than `.claude/skills/skdd-harvest/`
-  (in particular, never touch harvested `<prefix>*` skills or their harvest.md)
+- touch the project-owned companion files: `guards.md` and `exams.md` in
+  `.claude/skills/skdd-guard/`, `yardstick.md` and `cases.md` in
+  `.claude/skills/skdd-identity/`
+- touch any skill directory other than `skdd-harvest/`, `skdd-guard/` and
+  `skdd-identity/` under `.claude/skills/` (in particular, never touch harvested
+  `<prefix>*` skills or their harvest.md)
 - write outside the `<!-- skdd:begin -->` / `<!-- skdd:end -->` markers in AGENTS.md
 - delete user files
 - modify `.claude/settings.json` beyond appending/repairing the single skdd Stop
@@ -34,15 +39,20 @@ NEVER, under any circumstances:
 1. Read `AGENTS.md`. If it does not exist or contains no `<!-- skdd:begin -->`
    line, SkDD is not set up here — tell the user to run `/skdd:setup` and STOP.
 2. Parse the config line (first line inside the markers):
-   `<!-- skdd:config prefix=<prefix> hooks=<true|false> threshold=<level> version=<semver> -->`
+   `<!-- skdd:config prefix=<prefix> hooks=<true|false> threshold=<level> harness=<true|false> version=<semver> -->`
    — space-separated `key=value` pairs, keys: `prefix`, `hooks`, `threshold`,
-   `version`.
+   `harness`, `version`.
 3. **If `threshold=` is absent** (a project set up before the key existed),
    treat it as `medium` and write it into the config line during the Step 5
    re-render. `medium` reproduces the pre-threshold behaviour exactly, so an
    existing project's harvesting does not change under it.
-4. If the config line is missing or unparseable, ask the user for the prefix,
-   whether the hook is installed, and the threshold level, then continue
+4. **If `harness=` is absent** (a project set up before 0.4.0), treat it as
+   `false` and write that into the config line. Never install the companion skills here:
+   an update must not add something the user did not choose. Mention them in the
+   report instead.
+5. If the config line is missing or unparseable, ask the user for the prefix,
+   whether the hook is installed, the threshold level, and whether the companion
+   skills are installed, then continue
    (self-healing re-render).
 
 ## Step 2 — Version gate
@@ -76,6 +86,14 @@ an error.
 Note: local edits to the deployed engine files are overwritten by design;
 engine improvements belong in the plugin repository.
 
+## Step 3b — Companion skills
+
+- If `harness=true`: copy the managed files only, overwriting:
+  `skdd-guard/SKILL.md` and `skdd-identity/SKILL.md` (same substitution as Step 3)
+  and `skdd-guard/references/exam-protocol.md` (verbatim). If a project-owned file
+  is missing, do not recreate it silently; report it, since it held content.
+- If `harness=false`: do nothing.
+
 ## Step 4 — Stop hook
 
 - If `hooks=true`: re-copy `${CLAUDE_PLUGIN_ROOT}/templates/skdd-stop.sh` to
@@ -91,8 +109,11 @@ engine improvements belong in the plugin repository.
 ## Step 5 — Re-render the AGENTS.md managed section
 
 1. Render `${CLAUDE_PLUGIN_ROOT}/templates/agents-section.md` with the Step 1
-   `prefix`, `hooks` and `threshold` values, the Step 3 derived threshold
-   numbers, and the NEW plugin version.
+   `prefix`, `hooks`, `threshold` and `harness` values, the Step 3 derived
+   threshold numbers, and the NEW plugin version. Replace the
+   `{{SKDD_HARNESS_SECTION}}` line with the content of
+   `${CLAUDE_PLUGIN_ROOT}/templates/agents-harness.md` if `harness=true`;
+   otherwise remove that line and the blank line after it.
 2. Replace the region of `AGENTS.md` from the `<!-- skdd:begin -->` line through
    the `<!-- skdd:end -->` line, inclusive, with the rendered block.
 3. Every byte outside the markers must remain untouched.
@@ -110,5 +131,8 @@ Tell the user:
 - The list of files rewritten
 - If `threshold=` had been absent and was defaulted to `medium`: say so, and
   mention that `/skdd:config` changes it
-- Explicit confirmation that `backlog.md` and harvested `<prefix>*` skills were
-  not touched
+- If `harness=` had been absent: the companion skills `skdd-guard` and
+  `skdd-identity` are available,
+  and `/skdd:config harness=true` installs them
+- Explicit confirmation that `backlog.md` and harvested `<prefix>*` skills
+  were not touched, nor were the project-owned companion files

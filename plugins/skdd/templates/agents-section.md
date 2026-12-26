@@ -1,5 +1,5 @@
 <!-- skdd:begin -->
-<!-- skdd:config prefix={{SKDD_PREFIX}} hooks={{SKDD_HOOKS}} threshold={{SKDD_THRESHOLD}} version={{SKDD_VERSION}} -->
+<!-- skdd:config prefix={{SKDD_PREFIX}} hooks={{SKDD_HOOKS}} threshold={{SKDD_THRESHOLD}} harness={{SKDD_HARNESS}} version={{SKDD_VERSION}} -->
 <!-- This section is managed by the skdd plugin. Do not edit inside the markers; run /skdd:update to regenerate. -->
 
 ## SkDD (Skill Driven Development)
@@ -61,6 +61,8 @@ This project's harvest threshold is **`{{SKDD_THRESHOLD}}`**, which sets these b
 - Trivial How-level fixes may edit SKILL.md directly.
 - Invariant: the tail entry of harvest.md == the rationale of the current SKILL.md.
 - Details: `.claude/skills/skdd-harvest/references/harvest-protocol.md`
+
+{{SKDD_HARNESS_SECTION}}
 
 ### Knowledge routing
 

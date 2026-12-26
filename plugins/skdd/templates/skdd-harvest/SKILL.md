@@ -5,7 +5,8 @@ description: >
   during conversations. The core skill of SkDD (Skill Driven Development).
   Use when: the user says "skillify", "harvest", "/harvest", "turn this into a skill",
   or "make a skill from this"; when the agent detects a skill candidate at task
-  completion and the user approves; when updating an existing skill with new
+  completion and the user approves; when the user corrects something and it must be
+  sorted into a temporary instruction, a standard or a skill; when updating an existing skill with new
   insights; when promoting a Proto-Skill to a full skill. Also consult for topics
   related to SkDD, knowledge management, or tacit-to-explicit knowledge conversion.
 ---
@@ -61,6 +62,9 @@ future agents can adapt instead of blindly following.
 3. **Non-obviousness** — the knowledge is not derivable from docs or common sense
 4. **Correction-derived** — it came from a user correction or a trial-and-error fix
 5. **Generality** — it applies beyond the single file/ticket at hand
+
+If `skdd-guard` and `skdd-identity` are installed, sort first (see "Sort before
+scoring"); these criteria are only for knowledge that becomes a skill.
 
 Score each criterion as met/not met. Where the bar sits is set by the harvest
 threshold below: {{SKDD_SCORE_MIN}}/5+ → propose. {{SKDD_PROTO_BAND}}/5 → Proto-Skill.
@@ -166,6 +170,48 @@ Analyze the current conversation and identify knowledge worth skillifying.
 - Prohibitions (what breaks things, anti-patterns to avoid)
 - Tool-specific know-how (practical wisdom not in the docs)
 - Domain terminology (team-internal meanings and definitions)
+
+### Sort before scoring
+
+Do this only if the `skdd-guard` and `skdd-identity` skills are installed;
+otherwise go straight to the candidacy criteria.
+
+Sort each piece of knowledge **before** applying the 5 criteria. Why: the criteria
+look for repeatable procedures. A verdict like "not like that, because..." has no
+steps, so scoring it first would drop exactly the knowledge that is worth most.
+
+Ask: **when a better model ships, what happens to its value?**
+
+| Value | What it is | Goes to | Condition |
+|---|---|---|---|
+| Falls | an instruction that only makes up for something the model does badly | a row in `skdd-guard/guards.md` | the failure really happened; the user agrees |
+| Rises | a verdict on what is good or bad here, with its reason | a case in `skdd-identity/cases.md` | the user gave the verdict or the result was observed; the reason would apply again |
+| Stays | a procedure, constraint or fact about this project that the model cannot know | a skill | the 5 criteria and the active threshold |
+
+The first two **skip the score, the Proto-Skill backlog and the Skill Proposal**.
+Follow the "Adding a guard" or "Recording a case" section of the target skill.
+
+**Split mixed knowledge.** One correction often holds two kinds. "Show me an image,
+not a localhost link" is a verdict (the viewer may be on another machine) and may
+also need a project procedure (the command that produces the image). Record each
+part in its own place, and do not copy the same sentence into both.
+
+**When it is unclear**, take the first line that fits:
+
+1. Would someone skilled who has just joined still need to be told? If no, it only
+   covers a model weakness → `skdd-guard`.
+2. Could two skilled people reasonably disagree, so that the user's preference
+   settles it? → `skdd-identity`.
+3. Otherwise → a skill, through the 5 criteria.
+
+| Heard or observed | Sort | Why |
+|---|---|---|
+| "You said it works, but you never ran it" | guard | a skilled colleague would not need telling |
+| "Don't fix files I didn't ask about" | guard | overreach is a model habit |
+| "Don't make it a shared component until a second place needs it" | identity | skilled people differ; this is the preference here |
+| "Losing the search conditions on reload is not acceptable" | identity | a standard to grade any screen against |
+| "The staging database is refreshed on Mondays, so run the import after that" | skill | a fact no model can know |
+| "Release by running these four commands in this order" | skill | a project procedure |
 
 ### Step 2: Routing and Skill Design (agreement with user)
 
