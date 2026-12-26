@@ -1,8 +1,8 @@
 {
   "name": "skdd",
   "version": "0.4.0",
-  "description": "Skill Driven Development — crystallize reusable work patterns into Skills and grow them with their Why attached, alongside a guard harness (instructions to retire as models improve) and an identity harness (your own yardstick and cases). Run /skdd:setup to install into a project, /skdd:config to tune the harvest threshold, /skdd:update to upgrade.",
+  "description": "Skill Driven Development — crystallize reusable work patterns into Skills and grow them with their Why attached, sorting temporary model workarounds and your own standards away from skills as it harvests. Run /skdd:setup to install into a project, /skdd:config to tune the harvest threshold, /skdd:update to upgrade.",
   "author": { "name": "rabitarochan" },
   "license": "MIT",
-  "keywords": ["skdd", "skills", "adr", "knowledge-management", "harness"]
+  "keywords": ["skdd", "skills", "adr", "knowledge-management"]
 }

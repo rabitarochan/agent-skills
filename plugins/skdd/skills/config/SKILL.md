@@ -3,7 +3,7 @@ name: config
 description: >
   Change SkDD's per-project settings — the harvest threshold
   (low/medium/high/max), the skill prefix, whether the Stop hook is installed,
-  and whether the guard and identity harnesses are installed — then re-render the
+  and whether the companion skills are installed — then re-render the
   managed assets so every artifact agrees.
   Explicit invocation only (/skdd:config).
 disable-model-invocation: true
@@ -27,10 +27,10 @@ it never pulls in a newer engine than the one already installed.
 NEVER, under any circumstances:
 
 - touch `.claude/skills/skdd-harvest/backlog.md`
-- touch the project-owned harness files: `guards.md` and `exams.md` in
+- touch the project-owned companion files: `guards.md` and `exams.md` in
   `.claude/skills/skdd-guard/`, `yardstick.md` and `cases.md` in
   `.claude/skills/skdd-identity/` (creating a missing one from its seed
-  when the harnesses are switched on is the only exception)
+  when the companion skills are switched on is the only exception)
 - touch any skill directory other than `skdd-harvest/`, `skdd-guard/` and
   `skdd-identity/` under `.claude/skills/` (in particular, never touch harvested
   `<prefix>*` skills or their harvest.md)
@@ -83,10 +83,10 @@ Otherwise, show the current settings and ask which to change. Offer:
 
 3. **Stop hook** — `true` or `false`.
 
-4. **Harnesses** — `true` or `false`: the `skdd-guard` and `skdd-identity` skills.
+4. **Companion skills** — `true` or `false`: the `skdd-guard` and `skdd-identity` skills.
    Before switching them on, compare `version` in
    `${CLAUDE_PLUGIN_ROOT}/.claude-plugin/plugin.json` with the deployed version. If
-   they differ, tell the user to run `/skdd:update` first and STOP: the harness
+   they differ, tell the user to run `/skdd:update` first and STOP: the companion
    skills would otherwise come from a different version than the rest.
 
 Validate every value before writing anything. An invalid threshold level is a
@@ -179,14 +179,14 @@ Compare the old and new `hooks` value.
 
 - **unchanged**: do nothing here.
 
-## Step 5b — Harness install / uninstall
+## Step 5b — Companion skills install / uninstall
 
 - **now `true`** (newly switched on, or unchanged): do as `/skdd:setup` Step 5b does: overwrite the managed files, and create a project-owned file from its seed only if it is missing. When
   creating `yardstick.md`, ask for the axis as setup Step 2 describes.
 - **`true` → `false`**: delete only the managed files: `skdd-guard/SKILL.md`,
   `skdd-guard/references/exam-protocol.md` and `skdd-identity/SKILL.md`. That
   switches the skills off. Leave the project-owned files, which cannot be
-  regenerated and are picked up again if the harnesses are switched back on.
+  regenerated and are picked up again if the companion skills are switched back on.
 - **unchanged `false`**: do nothing here.
 
 ## Step 6 — Report
@@ -199,7 +199,7 @@ Tell the user:
 - If the threshold changed: the new bars in concrete terms — propose at
   `<SKDD_SCORE_MIN>`/5, Proto-Skill at `<SKDD_PROTO_BAND>`/5, promote after
   `<SKDD_PROMOTE_SESSIONS>` sessions
-- If the harnesses were switched off: which project-owned files remain on disk
+- If the companion skills were switched off: which project-owned files remain on disk
 - Explicit confirmation that `backlog.md` and harvested `<prefix>*` skills were
   not touched, and that the deployed version is unchanged
 - If the prefix changed: existing harvested skills keep their old names —

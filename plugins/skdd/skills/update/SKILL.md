@@ -2,7 +2,7 @@
 name: update
 description: >
   Update SkDD assets already deployed in the current project (skdd-harvest
-  engine skill, harness skills, Stop hook, managed AGENTS.md section) to the
+  engine skill, companion skills, Stop hook, managed AGENTS.md section) to the
   installed plugin
   version. Never touches the backlog or harvested skills. Explicit invocation
   only (/skdd:update).
@@ -23,7 +23,7 @@ skdd plugin's installation directory.
 NEVER, under any circumstances:
 
 - touch `.claude/skills/skdd-harvest/backlog.md`
-- touch the project-owned harness files: `guards.md` and `exams.md` in
+- touch the project-owned companion files: `guards.md` and `exams.md` in
   `.claude/skills/skdd-guard/`, `yardstick.md` and `cases.md` in
   `.claude/skills/skdd-identity/`
 - touch any skill directory other than `skdd-harvest/`, `skdd-guard/` and
@@ -47,12 +47,12 @@ NEVER, under any circumstances:
    re-render. `medium` reproduces the pre-threshold behaviour exactly, so an
    existing project's harvesting does not change under it.
 4. **If `harness=` is absent** (a project set up before 0.4.0), treat it as
-   `false` and write that into the config line. Never install the harnesses here:
+   `false` and write that into the config line. Never install the companion skills here:
    an update must not add something the user did not choose. Mention them in the
    report instead.
 5. If the config line is missing or unparseable, ask the user for the prefix,
-   whether the hook is installed, the threshold level, and whether the harnesses
-   are installed, then continue
+   whether the hook is installed, the threshold level, and whether the companion
+   skills are installed, then continue
    (self-healing re-render).
 
 ## Step 2 — Version gate
@@ -86,7 +86,7 @@ an error.
 Note: local edits to the deployed engine files are overwritten by design;
 engine improvements belong in the plugin repository.
 
-## Step 3b — Harness skills
+## Step 3b — Companion skills
 
 - If `harness=true`: copy the managed files only, overwriting:
   `skdd-guard/SKILL.md` and `skdd-identity/SKILL.md` (same substitution as Step 3)
@@ -131,7 +131,8 @@ Tell the user:
 - The list of files rewritten
 - If `threshold=` had been absent and was defaulted to `medium`: say so, and
   mention that `/skdd:config` changes it
-- If `harness=` had been absent: the guard and identity harnesses are available,
+- If `harness=` had been absent: the companion skills `skdd-guard` and
+  `skdd-identity` are available,
   and `/skdd:config harness=true` installs them
 - Explicit confirmation that `backlog.md` and harvested `<prefix>*` skills
-  were not touched, nor were the project-owned harness files
+  were not touched, nor were the project-owned companion files

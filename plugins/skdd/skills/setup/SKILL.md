@@ -2,7 +2,7 @@
 name: setup
 description: >
   Install SkDD into the current project. Deploys the skdd-harvest engine skill,
-  backlog seed, optional skdd-guard and skdd-identity harness skills, optional
+  backlog seed, optional skdd-guard and skdd-identity companion skills, optional
   Stop hook, the managed AGENTS.md section, and the
   CLAUDE.md import. Explicit invocation only (/skdd:setup).
 disable-model-invocation: true
@@ -47,7 +47,8 @@ Ask the user (one question round):
    - `high` — keep the skill set small and sharp; prefers updating an existing
      skill over adding one
    - `max` — only knowledge that changes how future work is judged
-4. **Install the two harnesses?** (recommended: yes). `skdd-guard` holds
+4. **Sort temporary instructions and standards apart from skills?**
+   (recommended: yes). Installs two companion skills. `skdd-guard` holds
    instructions that make up for model weaknesses and are retired by exam;
    `skdd-identity` holds the project's own yardstick and the cases behind it.
 5. **The axis** (only if 4 is yes; optional): what matters most in this project,
@@ -102,7 +103,7 @@ If `.claude/skills/skdd-harvest/backlog.md` does NOT exist, copy
 `${CLAUDE_PLUGIN_ROOT}/templates/backlog.md` there (verbatim).
 If it exists, DO NOT touch it — it is per-developer state.
 
-## Step 5b — Harness skills (only if opted in at Step 2)
+## Step 5b — Companion skills (only if opted in at Step 2)
 
 Copy from `${CLAUDE_PLUGIN_ROOT}/templates/` into `.claude/skills/`:
 
@@ -172,7 +173,7 @@ Include all these files in the `{{SKDD_` grep verification.
 
 1. Render `${CLAUDE_PLUGIN_ROOT}/templates/agents-section.md` with the same
    substitutions as Step 4. Replace the `{{SKDD_HARNESS_SECTION}}` line with the
-   content of `${CLAUDE_PLUGIN_ROOT}/templates/agents-harness.md` if the harnesses
+   content of `${CLAUDE_PLUGIN_ROOT}/templates/agents-harness.md` if the companion skills
    were chosen; otherwise remove that line and the blank line after it.
 2. If `AGENTS.md` does not exist: create it containing exactly the rendered block.
 3. If it exists: append the rendered block at the end of the file, separated by
@@ -196,7 +197,7 @@ Tell the user:
   else under `.claude/` plus `AGENTS.md`/`CLAUDE.md` should be committed
 - If the hook was installed: it takes effect after the session restarts
   (hooks are snapshotted at startup); it can be reviewed with `/hooks`
-- If the harnesses were installed: `guards.md`, `exams.md`, `yardstick.md` and
+- If the companion skills were installed: `guards.md`, `exams.md`, `yardstick.md` and
   `cases.md` belong to the project, should be committed, and are never overwritten.
   If the axis is `undecided`, say so
 - The chosen harvest threshold, and that `/skdd:config` changes it later
@@ -207,5 +208,5 @@ Tell the user:
 - The `<!-- skdd:begin -->` marker is the source of truth for "already set up".
   If the marker is absent but `.claude/skills/skdd-harvest/` exists (a partial
   or broken install), proceed as a normal setup — the existence
-  checks in Steps 5 and 5b protect the backlog and the project-owned harness files,
+  checks in Steps 5 and 5b protect the backlog and the project-owned companion files,
   and everything else is safely re-copied.
